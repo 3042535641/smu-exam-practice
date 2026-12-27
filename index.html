@@ -5,7 +5,7 @@
 const $=s=>document.getElementById(s),app=$('app'),base='smu-skill-1',json=x=>JSON.parse(new TextDecoder().decode(x));let key,qs,stations,book,mode=0,deck,i=0,g='',st=0,pg=2,state={bad:[],done:[],marks:{}},show=false,files={}
 try{state=JSON.parse(localStorage.getItem(base))||state}catch{}
 function save(){try{localStorage.setItem(base,JSON.stringify(state))}catch{}}
-async function get(n){let r=await fetch(n+'.bin?v=sp5');if(!r.ok)throw Error();let u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
+async function get(n){let r=await fetch(n+'.bin?v=kit8');if(!r.ok)throw Error();let u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
 async function init(){try{let s=location.hash.slice(1);if(!s)throw Error();key=await crypto.subtle.importKey('raw',Uint8Array.from(s.match(/../g),v=>parseInt(v,16)),'AES-GCM',false,['decrypt']);[qs,stations,book]=json(await get('study'));setupSP();st=state.st||0;pg=state.pg||2;deck=qs.map((_,j)=>j);i=state.last||0;go(1)}catch{app.innerHTML='<article><h2>请用专属二维码打开</h2>请重新扫描完整二维码，或把带 # 后内容的链接复制到系统浏览器。若网络不稳定，请稍后重试。</article>'}}
 function go(m){mode=m;show=false;$('num').textContent='已掌握 '+state.done.length+' / 68';$('nav').innerHTML=['全部图','按题练','重练 '+state.bad.length,'手册'].map((t,j)=>'<button class="'+(m===j?'on':'')+'" onclick="change('+j+')">'+t+'</button>').join('');[quiz,exam,quiz,reader][m]();scrollTo(0,0)}
 function change(m){station=activeTopic=-1;if(m===0||m===2){g='';deck=m===2?[...state.bad]:qs.map((_,j)=>j);i=m===2?0:state.last||0}go(m)}
@@ -41,7 +41,7 @@ let [name,tag,desc,list,ids]=paths[station];app.innerHTML='<button onclick="choo
 }
 function readAt(n){activeTopic=-1;pg=n;state.pg=pg;save();go(3)}
 async function file(n,el){el.disabled=true;el.textContent='加载中…';try{files[n]??=URL.createObjectURL(new Blob([await get(n)],{type:'application/pdf'}));el.outerHTML='<a href="'+files[n]+'" target="_blank">打开'+(n==='guide'?'手册':'抽考单')+' ↗</a><a href="'+files[n]+'" download="'+n+'.pdf">保存 PDF</a>'}catch{el.disabled=false;el.textContent='重试'}}
-function reader(){let [name,items]=book.pages[pg-2];app.innerHTML='<section><select onchange="readAt(+this.value)">'+book.pages.map(([n],j)=>'<option value="'+(j+2)+'" '+(pg===j+2?'selected':'')+'>'+(j+2)+' · '+n+'</option>').join('')+'</select></section><article><small>大字跟练 · 第 '+pg+' 页</small><h2>'+name+'</h2>'+items.map(([a,b],j)=>'<details '+(!j?'open':'')+'><summary>'+(j+1)+'　'+a+'</summary><p>'+b+'</p></details>').join('')+'</article>'+row('<button onclick="readAt(Math.max(2,pg-1))">上一页</button><button onclick="change(0);group(qs['+(book.dest[pg-2]-32)*4+'][0])">练对应图</button><button onclick="readAt(Math.min(27,pg+1))">下一页</button>')+'<h3>完整 PDF · 点击加载</h3>'+['guide','check'].map((n,j)=>row('<button onclick="file(\''+n+'\',this)">'+(j?'SP 逐项抽考单 · 11 页':'SP 分题跟练手册 · 62 页')+'</button>')).join('<br>')}
+function reader(){let [name,items]=book.pages[pg-2];app.innerHTML='<section><select onchange="readAt(+this.value)">'+book.pages.map(([n],j)=>'<option value="'+(j+2)+'" '+(pg===j+2?'selected':'')+'>'+(j+2)+' · '+n+'</option>').join('')+'</select></section><article><small>大字跟练 · 第 '+pg+' 页</small><h2>'+name+'</h2>'+items.map(([a,b],j)=>'<details '+(!j?'open':'')+'><summary>'+(j+1)+'　'+a+'</summary><p>'+b+'</p></details>').join('')+'</article>'+row('<button onclick="readAt(Math.max(2,pg-1))">上一页</button><button onclick="change(0);group(qs['+(book.dest[pg-2]-32)*4+'][0])">练对应图</button><button onclick="readAt(Math.min(27,pg+1))">下一页</button>')+'<h3>完整 PDF · 点击加载</h3>'+['guide','check'].map((n,j)=>row('<button onclick="file(\''+n+'\',this)">'+(j?'图解互考单 · 26 页':'全程图解手册 · 74 页')+'</button>')).join('<br>')}
 let SP,oldHeart=paths[1]
 function setupSP(){
  SP=book.sp
@@ -54,14 +54,24 @@ function tally(){
  $('countSP').textContent='已练 '+total+' / '+(station===8?95:100)+' 分值项 · 按回忆权重自查'
 }
 function markSP(el){state.marks[el.id]=el.checked;save();tally()}
+function beforeSP(){
+ if(!book.kit)return ''
+ return '<details><summary>出门带什么？公共 20 分怎么拿？</summary>'+book.intro.map(([a,t])=>'<h3>'+a+'</h3><p>'+t+'</p>').join('')+book.sources.map((t,i)=>i%2?'<p>'+t+'</p>':'<b>'+t+'</b>').join('')+'</details>'
+}
+function prepSP(){
+ if(!book.kit)return ''
+ const [tools,check,pos,ids,miss,report]=book.kit[station]
+ return '<article class="prep"><small>按题选物建议 · 以考场提供为准</small><h3>01　拿什么</h3>'+tools+'<h3>02　先检查</h3>'+check+'<h3>03　站位与口令</h3>'+pos+'<details open><summary>04　看手法 · 点图放大</summary>'+ids.split(' ').map(n=>{let u=qs[n-1];return '<p><b>'+u[4]+'</b></p><img style="width:100%;max-height:280px;object-fit:contain" onclick="zoomIn(this)" src="data:image/jpeg;base64,'+u[7]+'"><p>'+u[5]+'</p>'}).join('')+'</details><aside><b>容易漏在哪里？</b><br>'+miss+'</aside><h3>05　检查后报什么</h3>'+report+'<p><small>按实际所见汇报。下方逐项核对。</small></p></article>'
+}
 function exam(){
- if(!SP||station===11)return oldExam()
+ if(!SP)return oldExam()
+ if(station===11){oldExam();app.querySelector('aside').insertAdjacentHTML('afterend',prepSP());return}
  let [rows,common,tips]=SP
  if(station<0){
- app.innerHTML='<h2>抽到哪道题？</h2><p>去年 SP 回忆分 11 题。今年考操作和结果，按现场题签确认范围。</p><button class="main" onclick="chooseStation(Math.floor(Math.random()*11))">随机抽一道回忆题</button><details><summary>一临经验 · 怎样和搭档练？</summary>'+tips.map(x=>'<p>'+x+'</p>').join('')+'</details>'+rows.map(([a,h,ids,p,v],j)=>'<button style="width:100%;margin:4px 0;text-align:left" onclick="chooseStation('+j+')"><b>'+String(j+1).padStart(2,'0')+'　'+a+'</b><br><small>'+h+'</small></button>').join('')+'<button class="main" onclick="chooseStation(11)">另练心脏检查 · 老师举例</button>';return}
+ app.innerHTML='<h2>抽到哪道题？</h2><p>去年 SP 回忆分 11 题。今年考操作和结果，按现场题签确认范围。</p>'+beforeSP()+'<button class="main" onclick="chooseStation(Math.floor(Math.random()*11))">随机抽一道回忆题</button><details><summary>一临经验 · 怎样和搭档练？</summary>'+tips.map(x=>'<p>'+x+'</p>').join('')+'</details>'+rows.map(([a,h,ids,p,v],j)=>'<button style="width:100%;margin:4px 0;text-align:left" onclick="chooseStation('+j+')"><b>'+String(j+1).padStart(2,'0')+'　'+a+'</b><br><small>'+h+'</small></button>').join('')+'<button class="main" onclick="chooseStation(11)">另练心脏检查 · 老师举例</button>';return}
  let [a,h,ids,p,v]=rows[station]
  function lines(xs){return xs.map(([k,n,t])=>{let id='sp'+station+'_'+k;return '<label style="display:block;padding:12px 0;border-bottom:1px solid #cdd"><input style="width:19px;height:19px" id="'+id+'" type="checkbox" data-score="'+n+'" '+(state.marks[id]?'checked':'')+' onchange="markSP(this)"> <b>'+k+' · '+n+' 分</b><div style="padding-left:26px">'+t+'</div></label>'}).join('')}
- app.innerHTML='<button onclick="chooseStation(-1)">‹ 换题</button><h2>'+(station+1)+'　'+a+'</h2><aside>'+h+'</aside><p>'+SP[3][station]+'</p><button onclick="only(station)">练本题配图</button> <button onclick="document.getElementById(\'bodySP\').hidden^=true">遮住 / 展开清单</button><div id="countSP" style="position:sticky;top:0;background:#164056;color:white;padding:10px;z-index:3"></div><article id="bodySP"><b>准备 · 10 分</b>'+lines(common.slice(0,4))+'<h3>操作与结果 · '+v.length+' 项</h3>'+lines(v)+'<h3>全程 · 10 分</h3>'+lines(common.slice(4))+'</article><details><summary>回看相关手法 · 按上方清单选练</summary>'+SP[4][station].split(' ').map(n=>'<h3>'+book.pages[n-2][0]+'</h3>'+book.pages[n-2][1].map(([k,t])=>'<b>'+k+'</b><p>'+t+'</p>').join('')).join('')+'</details><button onclick="chooseStation(-1)">回抽题页</button>'
+ app.innerHTML='<button onclick="chooseStation(-1)">‹ 换题</button><h2>'+(station+1)+'　'+a+'</h2><aside>'+h+'</aside><p>'+SP[3][station]+'</p>'+prepSP()+'<button onclick="only(station)">练本题配图</button> <button onclick="document.getElementById(\'bodySP\').hidden^=true">遮住 / 展开清单</button><div id="countSP" style="position:sticky;top:0;background:#164056;color:white;padding:10px;z-index:3"></div><article id="bodySP"><b>准备 · 10 分</b>'+lines(common.slice(0,4))+'<h3>操作与结果 · '+v.length+' 项</h3>'+lines(v)+'<h3>全程 · 10 分</h3>'+lines(common.slice(4))+'</article><details><summary>回看相关手法 · 按上方清单选练</summary>'+SP[4][station].split(' ').map(n=>'<h3>'+book.pages[n-2][0]+'</h3>'+book.pages[n-2][1].map(([k,t])=>'<b>'+k+'</b><p>'+t+'</p>').join('')).join('')+'</details><button onclick="chooseStation(-1)">回抽题页</button>'
  tally()
 }
 init()
