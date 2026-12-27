@@ -5,7 +5,7 @@
 const $=s=>document.getElementById(s),app=$('app'),base='smu-skill-1',json=x=>JSON.parse(new TextDecoder().decode(x));let key,qs,stations,book,mode=0,deck,i=0,g='',st=0,pg=2,state={bad:[],done:[],marks:{}},show=false,files={}
 try{state=JSON.parse(localStorage.getItem(base))||state}catch{}
 function save(){try{localStorage.setItem(base,JSON.stringify(state))}catch{}}
-async function get(n){let r=await fetch(n+'.bin?v=kit8');if(!r.ok)throw Error();let u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
+async function get(n){let r=await fetch(n+'.bin?v=flow91');if(!r.ok)throw Error();let u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
 async function init(){try{let s=location.hash.slice(1);if(!s)throw Error();key=await crypto.subtle.importKey('raw',Uint8Array.from(s.match(/../g),v=>parseInt(v,16)),'AES-GCM',false,['decrypt']);[qs,stations,book]=json(await get('study'));setupSP();st=state.st||0;pg=state.pg||2;deck=qs.map((_,j)=>j);i=state.last||0;go(1)}catch{app.innerHTML='<article><h2>请用专属二维码打开</h2>请重新扫描完整二维码，或把带 # 后内容的链接复制到系统浏览器。若网络不稳定，请稍后重试。</article>'}}
 function go(m){mode=m;show=false;$('num').textContent='已掌握 '+state.done.length+' / 68';$('nav').innerHTML=['全部图','按题练','重练 '+state.bad.length,'手册'].map((t,j)=>'<button class="'+(m===j?'on':'')+'" onclick="change('+j+')">'+t+'</button>').join('');[quiz,exam,quiz,reader][m]();scrollTo(0,0)}
 function change(m){station=activeTopic=-1;if(m===0||m===2){g='';deck=m===2?[...state.bad]:qs.map((_,j)=>j);i=m===2?0:state.last||0}go(m)}
@@ -63,7 +63,21 @@ function prepSP(){
  const [tools,check,pos,ids,miss,report]=book.kit[station]
  return '<article class="prep"><small>按题选物建议 · 以考场提供为准</small><h3>01　拿什么</h3>'+tools+'<h3>02　先检查</h3>'+check+'<h3>03　站位与口令</h3>'+pos+'<details open><summary>04　看手法 · 点图放大</summary>'+ids.split(' ').map(n=>{let u=qs[n-1];return '<p><b>'+u[4]+'</b></p><img style="width:100%;max-height:280px;object-fit:contain" onclick="zoomIn(this)" src="data:image/jpeg;base64,'+u[7]+'"><p>'+u[5]+'</p>'}).join('')+'</details><aside><b>容易漏在哪里？</b><br>'+miss+'</aside><h3>05　检查后报什么</h3>'+report+'<p><small>按实际所见汇报。下方逐项核对。</small></p></article>'
 }
+function lesson(scoring=false){
+ let j=station, [a,h,ids,p,v]=j===11?['心脏检查','先找心尖，后定心界，再听五区。','','',book.heart]:SP[0][j]
+ let [tools,check,pos,_,err,out]=book.kit[j],common=SP[1]
+ let bar='<button onclick="chooseStation(-1)">‹ 换题</button><h2>'+(j===11?'另练':j+1)+'　'+a+'</h2>'+row('<button class="'+(!scoring?'on':'')+'" onclick="lesson(false)">跟练</button><button class="'+(scoring?'on':'')+'" onclick="lesson(true)">独立评分表</button>')
+ let lines=xs=>xs.map(([k,n])=>{let id='sp'+j+'_'+k;return '<label style="display:block;border-bottom:1px solid #ddd;padding:14px 0"><input style="width:19px;height:19px" id="'+id+'" type="checkbox" data-score="'+n+'" '+(state.marks[id]?'checked':'')+' onchange="markSP(this)"> '+k+'<b style="float:right">'+(j===11?'':n+' 分')+'</b></label>'}).join('')
+ if(scoring){
+ app.innerHTML=bar+'<p>'+(j===11?'老师举例 · 自查无分值':'去年 SP 回忆'+(j===8?' · 原表共 95 分，差额待核':''))+'</p><div id="countSP" '+(j===11?'hidden':'')+' style="position:sticky;top:0;background:#164056;color:white;padding:10px;z-index:3"></div><article id="bodySP"><b>准备</b>'+lines(common.slice(0,4))+'<h3>操作与结果</h3>'+lines(v)+'<h3>全程表现</h3>'+lines(common.slice(4))+'</article><button onclick="lesson(false)">回跟练页</button>';tally()
+ }else{
+ let pic=([label,data])=>'<figure style="margin:12px 0"><img style="width:100%;max-height:270px;object-fit:contain" onclick="zoomIn(this)" src="data:image/jpeg;base64,'+data+'"><figcaption>'+label+'</figcaption></figure>'
+ app.innerHTML=bar+'<p>'+h+'</p><article class="prep"><small>物品按现场供应选取</small><h3>拿什么</h3>'+tools+'<h3>怎么检查</h3>'+check+'<h3>体位与口令</h3>'+pos+'</article><article>'+v.map(([k,n,t],i)=>{let m=book.at[j].indexOf(i+1);return '<h3 style="color:'+(book.watch[j].includes(i+1)?'#9c431c':'#106854')+'">'+(i+1)+'　'+k+'</h3>'+t+(m>=0?pic(book.inline[j][m]):'')}).join('')+'</article><aside><b>收尾前查漏</b><br>'+err+'</aside><article><b>按实际所见汇报</b><p>'+out+'</p></article><button class="main" onclick="lesson(true)">转到独立评分表</button><button onclick="only(station)">本题看图自测</button><details><summary>更多手法与图解</summary>'+book.pairs[j].map(pic).join('')+(j===11?'12 13':SP[4][j]).split(' ').map(n=>book.pages[n-2][1].map(([k,t])=>'<h3>'+k+'</h3><p>'+t+'</p>').join('')).join('')+'</details>'
+ }
+ scrollTo(0,0)
+}
 function exam(){
+ if(station>=0&&book.inline)return lesson();
  if(!SP)return oldExam()
  if(station===11){oldExam();app.querySelector('aside').insertAdjacentHTML('afterend',prepSP());return}
  let [rows,common,tips]=SP
