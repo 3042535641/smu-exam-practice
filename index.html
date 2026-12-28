@@ -15,7 +15,7 @@
 const $=s=>document.getElementById(s),app=$('app'),base='smu-skill-1',json=x=>JSON.parse(new TextDecoder().decode(x));let key,qs,stations,book,mode=0,deck,i=0,g='',st=0,pg=2,state={bad:[],done:[],marks:{}},show=false,files={}
 try{state=JSON.parse(localStorage.getItem(base))||state}catch{}
 function save(){try{localStorage.setItem(base,JSON.stringify(state))}catch{}}
-async function get(n){let r=await fetch(n+'.bin?v=leg97k');if(!r.ok)throw Error();let u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
+async function get(n){let r=await fetch(n+'.bin?v=loc98x');if(!r.ok)throw Error();let u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
 async function init(){try{let s=location.hash.slice(1);if(!s)throw Error();key=await crypto.subtle.importKey('raw',Uint8Array.from(s.match(/../g),v=>parseInt(v,16)),'AES-GCM',false,['decrypt']);[qs,stations,book]=json(await get('study'));setupSP();st=state.st||0;pg=state.pg||2;deck=qs.map((_,j)=>j);i=state.last||0;go(1)}catch{app.innerHTML='<article><h2>请用专属二维码打开</h2>请重新扫描完整二维码，或把带 # 后内容的链接复制到系统浏览器。若网络不稳定，请稍后重试。</article>'}}
 function go(m){mode=m;show=false;$('num').textContent='已掌握 '+state.done.length+' / 68';$('nav').innerHTML=['全部图','按题练','重练 '+state.bad.length,'手册'].map((t,j)=>'<button class="'+(m===j?'on':'')+'" onclick="change('+j+')">'+t+'</button>').join('');[quiz,exam,quiz,reader][m]();scrollTo(0,0)}
 function change(m){station=activeTopic=-1;if(m===0||m===2){g='';deck=m===2?[...state.bad]:qs.map((_,j)=>j);i=m===2?0:state.last||0}go(m)}
@@ -52,7 +52,7 @@ let [name,tag,desc,list,ids]=paths[station];app.innerHTML='<button onclick="choo
 }
 function readAt(n){activeTopic=-1;pg=n;state.pg=pg;save();go(3)}
 async function file(n,el){el.disabled=true;el.textContent='加载中…';try{files[n]??=URL.createObjectURL(new Blob([await get(n)],{type:'application/pdf'}));el.outerHTML='<a href="'+files[n]+'" target="_blank">打开'+(n==='guide'?'手册':'抽考单')+' ↗</a><a href="'+files[n]+'" download="'+n+'.pdf">保存 PDF</a>'}catch{el.disabled=false;el.textContent='重试'}}
-function reader(){let [name,items]=book.pages[pg-2];app.innerHTML='<section><select onchange="readAt(+this.value)">'+book.pages.map(([n],j)=>'<option value="'+(j+2)+'" '+(pg===j+2?'selected':'')+'>'+(j+2)+' · '+n+'</option>').join('')+'</select></section><article><small>原章节速查 · 第 '+pg+' 页</small><h2>'+name+'</h2>'+items.map(([a,b],j)=>'<details '+(!j?'open':'')+'><summary>'+(j+1)+'　'+a+'</summary><p>'+b+'</p></details>').join('')+'</article>'+row('<button onclick="readAt(Math.max(2,pg-1))">上一页</button><button onclick="change(0);group(qs['+(book.dest[pg-2]-32)*4+'][0])">练对应图</button><button onclick="readAt(Math.min(27,pg+1))">下一页</button>')+'<h3>完整 PDF · 点击加载</h3>'+['guide','check'].map((n,j)=>row('<button onclick="file(\''+n+'\',this)">'+(j?'速练与提示评分 · 27 页':'零基础逐项跟练 · 97 页')+'</button>')).join('<br>')}
+function reader(){let [name,items]=book.pages[pg-2];app.innerHTML='<section><select onchange="readAt(+this.value)">'+book.pages.map(([n],j)=>'<option value="'+(j+2)+'" '+(pg===j+2?'selected':'')+'>'+(j+2)+' · '+n+'</option>').join('')+'</select></section><article><small>原章节速查 · 第 '+pg+' 页</small><h2>'+name+'</h2>'+items.map(([a,b],j)=>'<details '+(!j?'open':'')+'><summary>'+(j+1)+'　'+a+'</summary><p>'+b+'</p></details>').join('')+'</article>'+row('<button onclick="readAt(Math.max(2,pg-1))">上一页</button><button onclick="change(0);group(qs['+(book.dest[pg-2]-32)*4+'][0])">练对应图</button><button onclick="readAt(Math.min(27,pg+1))">下一页</button>')+'<h3>完整 PDF · 点击加载</h3>'+['guide','check'].map((n,j)=>row('<button onclick="file(\''+n+'\',this)">'+(j?'速练与提示评分 · 27 页':'零基础逐项跟练 · 98 页')+'</button>')).join('<br>')}
 let SP,oldHeart=paths[1]
 function setupSP(){
  SP=book.sp
@@ -81,7 +81,7 @@ function lesson(scoring=false){
  }else{
  function drill(t,bonus=false){
  let arr=bonus===true?t.split(/(?<=[。；])(?!”)/).filter(Boolean):t.split('~')
- const headings={'5.9':{0:'找肋间，先练手法',4:'左右比较 · 从肺尖到侧胸',10:'改为定界 · 沿一条线向下'},'6.9':{0:'定线与静息点',5:'深吸后向下找',8:'呼尽后向上找',11:'量两个极点'},'10.7':{1:'仰卧 · 屈髋',2:'坐位 · 伸膝',4:'俯卧 · 屈膝'},'11.2':{0:'膝反射',2:'跟腱反射'},'1.8':{0:'先摆好体位',4:'找到动脉，绑袖带',6:'先估压，再听诊',9:'读数与复测'},'9.8':{0:'肱二头肌',3:'肱三头肌',5:'桡骨膜'}}
+ const headings={'9.6':{0:'先看肩形，沿锁骨摸到肩峰',3:'上举、后伸、外展和内收',5:'肘贴身，前臂像门一样打开',7:'两次摸耳，一次摸背',10:'搭对侧肩，同时看肘和前臂'},'8.8':{0:'右手四指 · 查胆囊大小',3:'左拇指 · 看有无因痛停吸'},'8.5':{1:'第一对 · 摸到肋端再按',3:'第二对 · 平脐',4:'第三对 · 平髂前上棘'},'5.9':{0:'找肋间，先练手法',4:'左右比较 · 从肺尖到侧胸',10:'改为定界 · 沿一条线向下'},'6.9':{0:'定线与静息点',5:'深吸后向下找',8:'呼尽后向上找',11:'量两个极点'},'10.7':{1:'仰卧 · 屈髋',2:'坐位 · 伸膝',4:'俯卧 · 屈膝'},'11.2':{0:'膝反射',2:'跟腱反射'},'1.8':{0:'先摆好体位',4:'找到动脉，绑袖带',6:'先估压，再听诊',9:'读数与复测'},'9.8':{0:'肱二头肌',3:'肱三头肌',5:'桡骨膜'}}
  return '<ol class="doList">'+arr.map((m,l)=>'<li>'+(headings[bonus]?.[l]?'<strong class="stage">'+headings[bonus][l]+'</strong>':'')+(bonus==='10.7'?m.replace('抬膝。仰卧屈膝','请屈膝').replace('伸膝。坐稳','请坐稳').replace('屈膝（可留到第 11 项后）。','这步可留到第 11 项后。'):m)+'</li>').join('')+'</ol>'
 }
 let cards=book.sop[j].map(([cue,t,o,keys],i)=>{
