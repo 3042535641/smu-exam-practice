@@ -1,4 +1,16 @@
-const V='clin-review-27-01-v3',files=['./','./index.html','./app.js','./review.bin','./atlas.bin'];
-self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(V);await c.addAll(files);await self.skipWaiting()})()));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);u.hash='';if(e.request.method==='GET'&&files.some(f=>new URL(f,self.registration.scope).href===u.href))e.respondWith(caches.open(V).then(c=>c.match(u.href)).then(r=>r||fetch(e.request)))})
+const V='clin-review-27-01-31-r1',base=self.registration.scope;
+const names=['./index.html','./app.js?v=31r1','./review.bin?v=31r1','./atlas.bin?v=31r1'];
+const urls=names.map(path=>new URL(path,base).href);
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const c=await caches.open(V);
+ await c.addAll(urls.map(url=>new Request(url,{cache:'reload',referrerPolicy:'no-referrer'})));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{
+ if(event.request.method!=='GET')return;
+ const u=new URL(event.request.url);u.hash='';
+ const path=u.origin+u.pathname;
+ const url=event.request.mode==='navigate'&&(path===base||path===urls[0])?urls[0]:u.href;
+ if(urls.includes(url))event.respondWith(caches.open(V).then(c=>c.match(url)).then(r=>r||fetch(event.request)))
+});
