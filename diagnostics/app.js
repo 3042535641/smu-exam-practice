@@ -24,7 +24,7 @@ photo=(k,t='查看大图')=>!k?'':'<figure>'+btn('img:'+k,'<img data-pic="'+k+'"
 photoCard=(id,title,s,a,ecg=false)=>btn(a,'<span class="img plate"><img data-pic="'+id+'" alt="'+h(title)+'"></span><span class="copy"><small>'+h(s)+'</small><b>'+h(title)+'</b></span>','photoCard'+(ecg?' ecg':'')),
 tiles=arr=>'<div class="grid">'+divs(arr.map(a=>photoCard(...a)))+'</div>';
 async function decrypt(file){
- const res=await fetch(file+'.bin?v=jan258',{referrerPolicy:'no-referrer'});
+ const res=await fetch(file+'.bin?v=full702',{referrerPolicy:'no-referrer'});
  if(!res.ok)throw Error('fetch');
  const buf=new Uint8Array(await res.arrayBuffer()),raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},crypt,buf.slice(12));
  return JSON.parse(new TextDecoder().decode(raw));
@@ -40,7 +40,7 @@ async function start(){
  if(!window.crypto?.subtle){locked('请在系统浏览器用 HTTPS 打开个人链接。');return}
  try{
  let raw=Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));cacheKey='clin27-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)).slice(0,8)).join('-');
- crypt=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);data=await decrypt('review');data.extra=[];try{const file=localStorage.getItem(cacheKey+'-pack');if(file&&await packOK(file))data.extra=JSON.parse(file)}catch{};if(!Array.isArray(data.sets)||data.sets.length!==2||data.sets.some(s=>s.length!==100))throw Error('version');
+ crypt=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);data=await decrypt('review');data.extra??=[];if(!Array.isArray(data.sets)||data.sets.length!==2||data.sets.some(s=>s.length!==100))throw Error('version');
  Q=[...data.q,...data.sets.flat(),...data.extra];G=data.g;S=[...data.s,...data.legacyS.map((o,i)=>({...o,n:77+i,t:'旧练习 · '+o.t}))];C=data.c;
 
  z={stats:{},fail:{},mark:{},know:{},read:{},tasks:{},sprint:{},draft:{},mock:{},checks:{},large:false,run:null};
@@ -105,7 +105,7 @@ function home(){
  let hero='<section class="hero">'+$('art').innerHTML+'<div class="eyebrow">一临 · 1 月 4 日期末</div><h1>'+(cont?'接着上次练':days[page][1])+'</h1><p>'+(cont?h(cont.label)+' · 第 '+(cont.i+1)+' 题': ['从三道完整英文回忆开始。','从一条腹痛线索说起。','把报告读成诊断依据。','重做错题，默写黄疸三问。','翻一遍最常漏的词。'][page])+'</p>'+cta(cont?(continuing?'mock:'+continuing.mock:'resume'):'plan:'+first,(cont?'继续答题':'开始这一组')+I('arr'),'cream')+'</section>';
  let left='<section>'+sec('真题优先 · 四天冲刺',link('info','题型与安排'))+dayContent(page)+'</section>'+sec('一临回忆',linkRow('quiz','按年份找题'))+'<div class="shortcut">'+short('set:full','en','完整英文')+short('recall:0','quiz','原问六题')+short('recall:1','cards','近年原问')+short('set:graphs','pic','读图回忆')+'</div><div class="spacer"></div>'+stat();
  let right='<section>'+sec('看图说答案',linkRow('atlas','全部图卡'))+tiles([['g78','提前的一拍为什么宽？','心电图 · 早搏','pic:7',true],['g33','五个点从哪开始？','心脏 · 听诊定位','pic:1'],['g50','浊音在哪里？','腹部 · 叩诊','pic:11'],['g13','低谷降到哪里？','发热 · 热型鉴别','pic:3']])+'</section>'+sec('再练一题')+'<div class="shortcut">'+short('write:65','quiz','黄疸三问')+short('slist:4','cards','病例 15 分')+short('slist:1','book','简答 5 分')+short('set:wr','reset','回忆错题')+'</div>';
- return hero+stack(item('more','book',(data.extra.length?'已加载 258 题':'导入 258 题')+' · 按出处选练','一临原问 / 预防医学答卷 / 三套习题'))+paper('<div class=bar><b>只剩 20 分钟</b>'+linkRow('recall:1','看当年问法')+'</div><p>按题名 2025 年的一临回忆，先写病例，再默写简答。</p>'+buttons(cta('write:65','黄疸三问 · 15 分钟')+cta('write:8','穿孔腹征 · 5 分钟','light')))+col(left,right)+'<div class="foot">一临期末 · 100 道客观题与 2 道主观题　'+btn('info','说明与题源')+'</div>'
+ return hero+stack(item('more','book',('共 '+Q.length+' 题')+' · 按出处选练','一临原问 / 预防医学答卷 / 三套习题'))+paper('<div class=bar><b>只剩 20 分钟</b>'+linkRow('recall:1','看当年问法')+'</div><p>按题名 2025 年的一临回忆，先写病例，再默写简答。</p>'+buttons(cta('write:65','黄疸三问 · 15 分钟')+cta('write:8','穿孔腹征 · 5 分钟','light')))+col(left,right)+'<div class="foot">一临期末 · 100 道客观题与 2 道主观题　'+btn('info','说明与题源')+'</div>'
 }
 const glink=n=>{let l=lesson(n),c=C.find(o=>o.p==n);if(l)return item('read:'+n,z.read[n]?'ok':'book',l.t,'图解册 · 第 '+n+' 页');if(c)return item('chapter:'+c.c,'book',c.t,'章末回顾 · 第 '+n+' 页');return item('fast:'+(n==6?2:3),'book',n==6?'七处勘误':'胸肺条件对照','图解册 · 第 '+n+' 页')},
 slink=n=>{let o=S[n-1];return item('write:'+n,z.know[n]=='yes'?'ok':n<65?num(n):'cards',o.t,titleNo(o)+' · '+o.points.length+' 项自查'+(z.know[n]=='no'?' · 待复背':''))};
@@ -194,19 +194,16 @@ function selectExtra(k){
  if(k=='N')return e.filter(o=>!z.stats[o.id]).slice(0,10);
  if(k==='J')return e.filter(o=>o.id[0]==='J'||o.yr.includes('军医同题干'));if(k==='P')return e.filter(o=>'PK'.includes(o.id[0]));if(k==='G')return e.filter(o=>o.id[0]==='J');if(k==='B')return e.filter(o=>o.id[0]==='K'&&!o.yr.includes('军医同题干'));if(k==='U')return e.filter(o=>['J060','K4020','K3011','K7031','K7036','K5028','W401','W402','W403','W404','W405','V097','V098'].includes(o.id));return e.filter(o=>k.length===1?o.id[0]===k:o.kind===k)
 }
-async function packOK(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('')==='f833114a9e2e91815bdda6a665fb19cfba0b390d91e71600ea978b32311a02ea'}
-function importPanel(){return lead('导入个人题库','把 258 题 JSON 保存到手机文件，再点下方按钮。仅在本浏览器读取，原站学习进度保留。')+paper('<label class="cta wide">选择题库文件<input hidden id="xp" type="file" accept=".json,application/json"></label><p id="xpstatus">导入一次即可。换设备或清除浏览器数据后需要重新导入。</p>')+sec('现在就能练')+originMenu()}
-document.addEventListener('change',async e=>{if(e.target.id!=='xp')return;let f=e.target.files[0];if(!f)return;try{let s=await f.text();if(!(await packOK(s))){$('xpstatus').textContent='请选配套的 258 题 JSON 原文件。';return}localStorage.setItem(cacheKey+'-pack',s);data.extra=JSON.parse(s);Q=[...data.q,...data.sets.flat(),...data.extra];draw();say('已保存在本机')}catch{$('xpstatus').textContent='本机存储不足或读取受限，请在系统浏览器重试。'}});
-function more(){if(!data.extra.length)return importPanel();
+function more(){
  let group=ks=>stack(ks.split(' ').map(k=>{let l=selectExtra(k);return item('set:extra'+k,'quiz',labels[k],l.filter(o=>z.stats[o.id]).length+' / '+l.length+' 已练')}).join(''));
- return lead('原问与补充练习','先做一临，再补薄弱处。共 258 道扩充题，含首批 94 道，重复出现的题目共享记录。')+
+ return lead('原问与补充练习','先做一临，再补薄弱处。已内置 258 道扩充题，含首批 94 道，重复出现的题目共享记录。')+
  sec('只剩半小时')+group('F T L')+sec('按出处')+meta('军医含 87 道精品同题干，答案与选项按精品版。来源数字有交叉。')+group('U N R V J G W P B')+sec('按新增题型')+group('A1 B1 A2 A3')+
  sec('复用原图与英文')+stack(item('set:en','en','英文 13 题','完整回忆 3 道，其余为回忆改编')+item('set:graphs','pic','读图 4 题','按回忆配图'))+
  sec('主观题回查')+stack(slink(1)+slink(4)+slink(65))+meta('同题干表示两本习题有相同问法，选项可能不同。年份与专业看题头。')+buttons(linkRow('user','复盘与进度'))
 }
 function bank(){
  let drills=Object.entries(ranges).map(([k,[a,b]])=>item('set:D'+k,k=='eng'?'en':k=='pic'?'pic':'quiz',groupName(a)+'　'+(b-a+1)+' 题',trainingTip(a))).join('');
- let left=(z.run?item('resume','arr','接着做 · '+z.run.label,'第 '+(z.run.i+1)+' / '+z.run.ids.length+' 题')+'<br>':'')+stack(item('more','book',(data.extra.length?'已加载 258 题':'导入 258 题')+' · 按来源与题型筛选','个人史原问、跨专业和题库'))+originMenu()+sec('查漏补缺')+stack(item('set:en','en','13 道英文回忆相关题','完整 3 道，回忆改编 10 道')+item('set:graphs','pic','按回忆练读图','扁桃体、病理征和心电图 · 练习配图')+item('set:wr','reset','重做一临相关错题','只从一临回忆和改编里取题')+item('set:star','star','我的收藏'));
+ let left=(z.run?item('resume','arr','接着做 · '+z.run.label,'第 '+(z.run.i+1)+' / '+z.run.ids.length+' 题')+'<br>':'')+stack(item('more','book',('共 '+Q.length+' 题')+' · 按来源与题型筛选','个人史原问、跨专业和题库'))+originMenu()+sec('查漏补缺')+stack(item('set:en','en','13 道英文回忆相关题','完整 3 道，回忆改编 10 道')+item('set:graphs','pic','按回忆练读图','扁桃体、病理征和心电图 · 练习配图')+item('set:wr','reset','重做一临相关错题','只从一临回忆和改编里取题')+item('set:star','star','我的收藏'));
  let right=sec('分章 · 全部 144 题')+chapters(true)+'<br>'+ex('选做 · 两套模拟与分组练习',examRule()+stack(mockRow(3)+mockRow(4))+sec('乙卷专项')+stack(drills))+ex('旧版记录与练习',stack(mockRow(1)+mockRow(2)+slink(77)+slink(78)));
  return lead('一临真题与回忆','同一场的多份回忆合并看。做完后，对照原线索和补写条件。')+col(left,right)
 }

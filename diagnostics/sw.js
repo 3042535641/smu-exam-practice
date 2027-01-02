@@ -1,5 +1,5 @@
-const V='clin-review-27-01-jan258',base=self.registration.scope;
-const names=['./index.html','./app.js?v=jan258','./review.bin?v=jan258','./atlas.bin?v=jan258'];
+const V='clin-review-27-01-full702',base=self.registration.scope;
+const names=['./index.html','./app.js?v=full702','./review.bin?v=full702','./atlas.bin?v=full702'];
 const urls=names.map(path=>new URL(path,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(V);
