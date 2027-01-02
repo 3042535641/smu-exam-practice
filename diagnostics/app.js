@@ -24,7 +24,7 @@ photo=(k,t='查看大图')=>!k?'':'<figure>'+btn('img:'+k,'<img data-pic="'+k+'"
 photoCard=(id,title,s,a,ecg=false)=>btn(a,'<span class="img plate"><img data-pic="'+id+'" alt="'+h(title)+'"></span><span class="copy"><small>'+h(s)+'</small><b>'+h(title)+'</b></span>','photoCard'+(ecg?' ecg':'')),
 tiles=arr=>'<div class="grid">'+divs(arr.map(a=>photoCard(...a)))+'</div>';
 async function decrypt(file){
- const res=await fetch(file+'.bin?v=full702',{referrerPolicy:'no-referrer'});
+ const res=await fetch(file+'.bin?v=full793',{referrerPolicy:'no-referrer'});
  if(!res.ok)throw Error('fetch');
  const buf=new Uint8Array(await res.arrayBuffer()),raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},crypt,buf.slice(12));
  return JSON.parse(new TextDecoder().decode(raw));
@@ -185,9 +185,9 @@ function recall(){
  return paper(first?meta(num(j+1)+' · '+h(y)+' 年 · '+(j<4?'保留题干及选项':'残句与选项'))+'<h3>'+h(q)+'</h3>'+opts.map((v,k)=>'<p>'+ABC[k]+'　'+h(v)+'</p>').join('')+ex('核对答案','<p><b>'+ABC[a]+'　'+h(opts[a])+'</b></p><p>'+h(x)+'</p>'+linkRow('set:'+H(n),'对照 '+H(n))):meta(h(q))+'<h3>'+h(opts)+'</h3>'+ex('看参考答法','<p>'+h(a)+'</p>'+meta(h(x))))
  }).join('')+buttons(linkRow('recall:'+((page+1)%3),'下一组回忆')+linkRow('quiz','按年份选题'))
 }
-const labels={U:'优先 · 胸腹与心电血气',G:'军医独立录入',B:'精品其余新题',F:'一临相关 · 保留选项',R:'个人史原问',V:'预防医学类 A 卷',J:'军医含同题干 · 与精品交叉',P:'精品',W:'人卫',T:'必做 · 一临近期回忆考点',L:'补充 · 跨专业精选',A1:'A1',B1:'B1',A2:'A2',A3:'A3',N:'新增未做 · 每次十题'};
+const labels={X:'本轮新增 · 91 题',Y:'胸肺串练 · 军医与人卫 32 题',U:'优先 · 胸腹与心电血气',G:'军医独立录入',B:'精品其余新题',F:'一临相关 · 保留选项',R:'个人史原问',V:'预防医学类 A 卷',J:'军医含同题干 · 与精品交叉',P:'精品',W:'人卫',T:'必做 · 一临近期回忆考点',L:'补充 · 跨专业精选',A1:'A1',B1:'B1',A2:'A2',A3:'A3',N:'新增未做 · 每次十题'};
 function selectExtra(k){
- const e=data.extra;
+ const e=data.extra;if(k==='X')return e.slice(258);if(k==='Y')return e.slice(258).filter(i=>'JW'.includes(i.id[0]));
  if(k=='F')return ['H137','H138','H140','R004'].map(question);
  if(k=='T')return refList().filter(o=>o.yr.includes('25'));
  if(k=='L')return [9,10,11,12,17,18,19,97,98,99,102,103].map(n=>question('V'+num(n,3)));
@@ -196,8 +196,8 @@ function selectExtra(k){
 }
 function more(){
  let group=ks=>stack(ks.split(' ').map(k=>{let l=selectExtra(k);return item('set:extra'+k,'quiz',labels[k],l.filter(o=>z.stats[o.id]).length+' / '+l.length+' 已练')}).join(''));
- return lead('原问与补充练习','先做一临，再补薄弱处。已内置 258 道扩充题，含首批 94 道，重复出现的题目共享记录。')+
- sec('只剩半小时')+group('F T L')+sec('按出处')+meta('军医含 87 道精品同题干，答案与选项按精品版。来源数字有交叉。')+group('U N R V J G W P B')+sec('按新增题型')+group('A1 B1 A2 A3')+
+ return lead('原问与补充练习','先做一临，再补薄弱处。已内置 349 道扩充题，含首批 94 道，重复出现的题目共享记录。')+
+ sec('只剩半小时')+group('F T L')+sec('本轮新增')+group('Y X')+sec('按出处')+meta('军医含 132 道精品同题干，答案与选项按精品版。来源数字有交叉。')+group('U N R V J G W P B')+sec('按新增题型')+group('A1 B1 A2 A3')+
  sec('复用原图与英文')+stack(item('set:en','en','英文 13 题','完整回忆 3 道，其余为回忆改编')+item('set:graphs','pic','读图 4 题','按回忆配图'))+
  sec('主观题回查')+stack(slink(1)+slink(4)+slink(65))+meta('同题干表示两本习题有相同问法，选项可能不同。年份与专业看题头。')+buttons(linkRow('user','复盘与进度'))
 }
