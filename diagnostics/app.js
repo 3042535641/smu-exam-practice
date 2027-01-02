@@ -24,7 +24,7 @@ photo=(k,t='查看大图')=>!k?'':'<figure>'+btn('img:'+k,'<img data-pic="'+k+'"
 photoCard=(id,title,s,a,ecg=false)=>btn(a,'<span class="img plate"><img data-pic="'+id+'" alt="'+h(title)+'"></span><span class="copy"><small>'+h(s)+'</small><b>'+h(title)+'</b></span>','photoCard'+(ecg?' ecg':'')),
 tiles=arr=>'<div class="grid">'+divs(arr.map(a=>photoCard(...a)))+'</div>';
 async function decrypt(file){
- const res=await fetch(file+'.bin?v=31r1',{referrerPolicy:'no-referrer'});
+ const res=await fetch(file+'.bin?v=jan258',{referrerPolicy:'no-referrer'});
  if(!res.ok)throw Error('fetch');
  const buf=new Uint8Array(await res.arrayBuffer()),raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},crypt,buf.slice(12));
  return JSON.parse(new TextDecoder().decode(raw));
@@ -40,8 +40,8 @@ async function start(){
  if(!window.crypto?.subtle){locked('请在系统浏览器用 HTTPS 打开个人链接。');return}
  try{
  let raw=Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));cacheKey='clin27-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)).slice(0,8)).join('-');
- crypt=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);data=await decrypt('review');if(!Array.isArray(data.sets)||data.sets.length!==2||data.sets.some(s=>s.length!==100))throw Error('version');
- Q=[...data.q,...data.sets.flat()];G=data.g;S=[...data.s,...data.legacyS.map((o,i)=>({...o,n:77+i,t:'旧练习 · '+o.t}))];C=data.c;
+ crypt=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);data=await decrypt('review');data.extra=[];try{const file=localStorage.getItem(cacheKey+'-pack');if(file&&await packOK(file))data.extra=JSON.parse(file)}catch{};if(!Array.isArray(data.sets)||data.sets.length!==2||data.sets.some(s=>s.length!==100))throw Error('version');
+ Q=[...data.q,...data.sets.flat(),...data.extra];G=data.g;S=[...data.s,...data.legacyS.map((o,i)=>({...o,n:77+i,t:'旧练习 · '+o.t}))];C=data.c;
 
  z={stats:{},fail:{},mark:{},know:{},read:{},tasks:{},sprint:{},draft:{},mock:{},checks:{},large:false,run:null};
  try{Object.assign(z,JSON.parse(localStorage.getItem(cacheKey)||'{}'))}catch{storage=false}
@@ -105,7 +105,7 @@ function home(){
  let hero='<section class="hero">'+$('art').innerHTML+'<div class="eyebrow">一临 · 1 月 4 日期末</div><h1>'+(cont?'接着上次练':days[page][1])+'</h1><p>'+(cont?h(cont.label)+' · 第 '+(cont.i+1)+' 题': ['从三道完整英文回忆开始。','从一条腹痛线索说起。','把报告读成诊断依据。','重做错题，默写黄疸三问。','翻一遍最常漏的词。'][page])+'</p>'+cta(cont?(continuing?'mock:'+continuing.mock:'resume'):'plan:'+first,(cont?'继续答题':'开始这一组')+I('arr'),'cream')+'</section>';
  let left='<section>'+sec('真题优先 · 四天冲刺',link('info','题型与安排'))+dayContent(page)+'</section>'+sec('一临回忆',linkRow('quiz','按年份找题'))+'<div class="shortcut">'+short('set:full','en','完整英文')+short('recall:0','quiz','原问六题')+short('recall:1','cards','近年原问')+short('set:graphs','pic','读图回忆')+'</div><div class="spacer"></div>'+stat();
  let right='<section>'+sec('看图说答案',linkRow('atlas','全部图卡'))+tiles([['g78','提前的一拍为什么宽？','心电图 · 早搏','pic:7',true],['g33','五个点从哪开始？','心脏 · 听诊定位','pic:1'],['g50','浊音在哪里？','腹部 · 叩诊','pic:11'],['g13','低谷降到哪里？','发热 · 热型鉴别','pic:3']])+'</section>'+sec('再练一题')+'<div class="shortcut">'+short('write:65','quiz','黄疸三问')+short('slist:4','cards','病例 15 分')+short('slist:1','book','简答 5 分')+short('set:wr','reset','回忆错题')+'</div>';
- return hero+paper('<div class=bar><b>只剩 20 分钟</b>'+linkRow('recall:1','看当年问法')+'</div><p>按题名 2025 年的一临回忆，先写病例，再默写简答。</p>'+buttons(cta('write:65','黄疸三问 · 15 分钟')+cta('write:8','穿孔腹征 · 5 分钟','light')))+col(left,right)+'<div class="foot">一临期末 · 100 道客观题与 2 道主观题　'+btn('info','说明与题源')+'</div>'
+ return hero+stack(item('more','book',(data.extra.length?'已加载 258 题':'导入 258 题')+' · 按出处选练','一临原问 / 预防医学答卷 / 三套习题'))+paper('<div class=bar><b>只剩 20 分钟</b>'+linkRow('recall:1','看当年问法')+'</div><p>按题名 2025 年的一临回忆，先写病例，再默写简答。</p>'+buttons(cta('write:65','黄疸三问 · 15 分钟')+cta('write:8','穿孔腹征 · 5 分钟','light')))+col(left,right)+'<div class="foot">一临期末 · 100 道客观题与 2 道主观题　'+btn('info','说明与题源')+'</div>'
 }
 const glink=n=>{let l=lesson(n),c=C.find(o=>o.p==n);if(l)return item('read:'+n,z.read[n]?'ok':'book',l.t,'图解册 · 第 '+n+' 页');if(c)return item('chapter:'+c.c,'book',c.t,'章末回顾 · 第 '+n+' 页');return item('fast:'+(n==6?2:3),'book',n==6?'七处勘误':'胸肺条件对照','图解册 · 第 '+n+' 页')},
 slink=n=>{let o=S[n-1];return item('write:'+n,z.know[n]=='yes'?'ok':n<65?num(n):'cards',o.t,titleNo(o)+' · '+o.points.length+' 项自查'+(z.know[n]=='no'?' · 待复背':''))};
@@ -185,9 +185,28 @@ function recall(){
  return paper(first?meta(num(j+1)+' · '+h(y)+' 年 · '+(j<4?'保留题干及选项':'残句与选项'))+'<h3>'+h(q)+'</h3>'+opts.map((v,k)=>'<p>'+ABC[k]+'　'+h(v)+'</p>').join('')+ex('核对答案','<p><b>'+ABC[a]+'　'+h(opts[a])+'</b></p><p>'+h(x)+'</p>'+linkRow('set:'+H(n),'对照 '+H(n))):meta(h(q))+'<h3>'+h(opts)+'</h3>'+ex('看参考答法','<p>'+h(a)+'</p>'+meta(h(x))))
  }).join('')+buttons(linkRow('recall:'+((page+1)%3),'下一组回忆')+linkRow('quiz','按年份选题'))
 }
+const labels={U:'优先 · 胸腹与心电血气',G:'军医独立录入',B:'精品其余新题',F:'一临相关 · 保留选项',R:'个人史原问',V:'预防医学类 A 卷',J:'军医含同题干 · 与精品交叉',P:'精品',W:'人卫',T:'必做 · 一临近期回忆考点',L:'补充 · 跨专业精选',A1:'A1',B1:'B1',A2:'A2',A3:'A3',N:'新增未做 · 每次十题'};
+function selectExtra(k){
+ const e=data.extra;
+ if(k=='F')return ['H137','H138','H140','R004'].map(question);
+ if(k=='T')return refList().filter(o=>o.yr.includes('25'));
+ if(k=='L')return [9,10,11,12,17,18,19,97,98,99,102,103].map(n=>question('V'+num(n,3)));
+ if(k=='N')return e.filter(o=>!z.stats[o.id]).slice(0,10);
+ if(k==='J')return e.filter(o=>o.id[0]==='J'||o.yr.includes('军医同题干'));if(k==='P')return e.filter(o=>'PK'.includes(o.id[0]));if(k==='G')return e.filter(o=>o.id[0]==='J');if(k==='B')return e.filter(o=>o.id[0]==='K'&&!o.yr.includes('军医同题干'));if(k==='U')return e.filter(o=>['J060','K4020','K3011','K7031','K7036','K5028','W401','W402','W403','W404','W405','V097','V098'].includes(o.id));return e.filter(o=>k.length===1?o.id[0]===k:o.kind===k)
+}
+async function packOK(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('')==='f833114a9e2e91815bdda6a665fb19cfba0b390d91e71600ea978b32311a02ea'}
+function importPanel(){return lead('导入个人题库','把 258 题 JSON 保存到手机文件，再点下方按钮。仅在本浏览器读取，原站学习进度保留。')+paper('<label class="cta wide">选择题库文件<input hidden id="xp" type="file" accept=".json,application/json"></label><p id="xpstatus">导入一次即可。换设备或清除浏览器数据后需要重新导入。</p>')+sec('现在就能练')+originMenu()}
+document.addEventListener('change',async e=>{if(e.target.id!=='xp')return;let f=e.target.files[0];if(!f)return;try{let s=await f.text();if(!(await packOK(s))){$('xpstatus').textContent='请选配套的 258 题 JSON 原文件。';return}localStorage.setItem(cacheKey+'-pack',s);data.extra=JSON.parse(s);Q=[...data.q,...data.sets.flat(),...data.extra];draw();say('已保存在本机')}catch{$('xpstatus').textContent='本机存储不足或读取受限，请在系统浏览器重试。'}});
+function more(){if(!data.extra.length)return importPanel();
+ let group=ks=>stack(ks.split(' ').map(k=>{let l=selectExtra(k);return item('set:extra'+k,'quiz',labels[k],l.filter(o=>z.stats[o.id]).length+' / '+l.length+' 已练')}).join(''));
+ return lead('原问与补充练习','先做一临，再补薄弱处。共 258 道扩充题，含首批 94 道，重复出现的题目共享记录。')+
+ sec('只剩半小时')+group('F T L')+sec('按出处')+meta('军医含 87 道精品同题干，答案与选项按精品版。来源数字有交叉。')+group('U N R V J G W P B')+sec('按新增题型')+group('A1 B1 A2 A3')+
+ sec('复用原图与英文')+stack(item('set:en','en','英文 13 题','完整回忆 3 道，其余为回忆改编')+item('set:graphs','pic','读图 4 题','按回忆配图'))+
+ sec('主观题回查')+stack(slink(1)+slink(4)+slink(65))+meta('同题干表示两本习题有相同问法，选项可能不同。年份与专业看题头。')+buttons(linkRow('user','复盘与进度'))
+}
 function bank(){
  let drills=Object.entries(ranges).map(([k,[a,b]])=>item('set:D'+k,k=='eng'?'en':k=='pic'?'pic':'quiz',groupName(a)+'　'+(b-a+1)+' 题',trainingTip(a))).join('');
- let left=(z.run?item('resume','arr','接着做 · '+z.run.label,'第 '+(z.run.i+1)+' / '+z.run.ids.length+' 题')+'<br>':'')+originMenu()+sec('查漏补缺')+stack(item('set:en','en','13 道英文回忆相关题','完整 3 道，回忆改编 10 道')+item('set:graphs','pic','按回忆练读图','扁桃体、病理征和心电图 · 练习配图')+item('set:wr','reset','重做一临相关错题','只从一临回忆和改编里取题')+item('set:star','star','我的收藏'));
+ let left=(z.run?item('resume','arr','接着做 · '+z.run.label,'第 '+(z.run.i+1)+' / '+z.run.ids.length+' 题')+'<br>':'')+stack(item('more','book',(data.extra.length?'已加载 258 题':'导入 258 题')+' · 按来源与题型筛选','个人史原问、跨专业和题库'))+originMenu()+sec('查漏补缺')+stack(item('set:en','en','13 道英文回忆相关题','完整 3 道，回忆改编 10 道')+item('set:graphs','pic','按回忆练读图','扁桃体、病理征和心电图 · 练习配图')+item('set:wr','reset','重做一临相关错题','只从一临回忆和改编里取题')+item('set:star','star','我的收藏'));
  let right=sec('分章 · 全部 144 题')+chapters(true)+'<br>'+ex('选做 · 两套模拟与分组练习',examRule()+stack(mockRow(3)+mockRow(4))+sec('乙卷专项')+stack(drills))+ex('旧版记录与练习',stack(mockRow(1)+mockRow(2)+slink(77)+slink(78)));
  return lead('一临真题与回忆','同一场的多份回忆合并看。做完后，对照原线索和补写条件。')+col(left,right)
 }
@@ -222,7 +241,7 @@ function write(){
 function empty(s,action='quiz'){return paper('<p>'+h(s)+'</p>'+linkRow(action,action=='cards'?'去背诵':'去刷题'))}
 function newSet(k){
  let items=hs(),lbl='练一练',n=Number(k.slice(1));
- if(k=='full'){items=items.filter(o=>data.history[o.id].tier=='完整回忆');lbl='三道完整回忆'}
+ if(k.startsWith('extra')){let v=k.slice(5);items=selectExtra(v);lbl=labels[v]} else if(k=='full'){items=items.filter(o=>data.history[o.id].tier=='完整回忆');lbl='三道完整回忆'}
  else if(k=='pair'){items=[question('H139'),question('H022')];lbl='英文回忆改编'}
  else if(k=='ref'){items=refList();lbl='一临回忆相关'}
  else if(k=='wr'){items=refList().filter(o=>z.fail[o.id]);lbl='一临回忆错题';if(!items.length){say('没有一临回忆错题，可以做今日关联题');return}}
@@ -236,7 +255,7 @@ function newSet(k){
  else if(k[0]=='c'){items=qb(n);lbl=C[n-1].name}
  else if(k[0]=='p'){items=items.filter(o=>o.gp==n);lbl='图解第 '+n+' 页'}
  else if(k[0]=='y'){items=items.filter(o=>o.yr.includes(k.slice(1)));lbl='回忆练习 · '+k.slice(1)}
- else {items=[question(/^[HABCD]/.test(k)?k:H(+k))].filter(Boolean);lbl=items[0]?.id||'分章练习'}
+ else {items=[question(/^[HABCDVRJPWK]/.test(k)?k:H(+k))].filter(Boolean);lbl=items[0]?.id||'分章练习'}
  if(!items.length){say(k=='star'?'在答题页点右上角书签收藏题目':k=='wrong'?'还没有错题。犹豫的题也能手动加入。':'这组已经全部完成');return}
  enter({ids:items.map(x=>x.id),i:0,picks:{},label:lbl})
 }
@@ -289,7 +308,7 @@ function subjectPage(){
  return header+'<div class="article">'+body+'</div>'+sticky(tail)
 }
 function locationOf(o){
- let a=o.id[0];
+ let a=o.id[0];if(o.extraSource)return h(o.extraSource);if('VRJPWK'.includes(a))return '见题头来源 · '+(a==='V'?'按答卷试题答案核对':a==='R'?'原问复习':'参考作答');
  return 'AB'.includes(a)?'历史练习 · 旧卷'+(a=='A'?'一':'二'):('CD'.includes(a)?(a=='C'?'甲卷':'乙卷')+'模拟 · '+h(o.origin)+'　':'')+(o.p?'题解册第 '+o.p+' 页':'')
 }
 function translate(o){
@@ -364,7 +383,7 @@ function play(){
 }
 
 function recordRow(k){
- if(k[0]=='s')return slink(+k.slice(1));if(k[0]=='g')return glink(+k.slice(1));if(k[0]=='f')return item('pic:'+k.slice(1),'pic',imgQuiz[+k.slice(1)][1]);let o=question(k);return o?item('set:'+k,'quiz',o.q,k+' · '+o.kind+' · '+('AB'.includes(k[0])?'旧练习':('CD'.includes(k[0])?'模拟 · ':'')+(o.p?'第 '+o.p+' 页':''))):''
+ if(k[0]=='s')return slink(+k.slice(1));if(k[0]=='g')return glink(+k.slice(1));if(k[0]=='f')return item('pic:'+k.slice(1),'pic',imgQuiz[+k.slice(1)][1]);let o=question(k);return o?item('set:'+k,'quiz',o.q,k+' · '+o.kind+' · '+(o.yr||'')+' '+('AB'.includes(k[0])?'旧练习':('CD'.includes(k[0])?'模拟 · ':'')+(o.p?'第 '+o.p+' 页':''))):''
 }
 function user(){let w=active(),st=marks(),rev=S.filter(o=>z.know[o.n]=='no'),n=hist().length;
  return lead('复盘','记下猜对的题，明天先从这些题开始。')+stat()+sec('最近一次作答',tag(n?'答对 '+hist().filter(o=>o.ok).length+' / '+n:'等你开始'))+meter(hist().filter(o=>o.ok).length,n||1)+segments([['','错题 '+w.length],['s','待复背 '+rev.length],['m','收藏 '+st.length],['d','草稿'],['r','进度']])+
@@ -372,7 +391,7 @@ function user(){let w=active(),st=marks(),rev=S.filter(o=>z.know[o.n]=='no'),n=h
  '<br>'+meta(storage?'保存在当前设备的这个浏览器中。':'当前浏览器未允许保存进度，请使用系统浏览器。')+linkRow('info','使用说明与题源')
 }
 function lookup(){
- let a=word.trim().toLowerCase(),f=o=>JSON.stringify(o).toLowerCase().includes(a),g=G.filter(o=>f([o.t,o.intro,o.rows,o.notes])||String(o.p)==a),q=Q.filter(o=>f([o.id,o.q,o.bg,o.opts,o.x])||o.id=='H'+a.padStart(3,'0')),s=S.filter(o=>f([o.t,o.points,o.hint])||String(o.n)==a);
+ let a=word.trim().toLowerCase(),f=o=>JSON.stringify(o).toLowerCase().includes(a),g=G.filter(o=>f([o.t,o.intro,o.rows,o.notes])||String(o.p)==a),q=Q.filter(o=>f([o.id,o.q,o.bg,o.opts,o.x,o.yr,o.kind,o.extraSource])||o.id=='H'+a.padStart(3,'0')),s=S.filter(o=>f([o.t,o.points,o.hint])||String(o.n)==a);
  return !a?'<p class="meta">试试“语颤”“心电图”“H038”或“黄疸”。</p>':!g.length&&!q.length&&!s.length?'<p>换一个关键词试试。</p>':[["图解",g,o=>glink(o.p)],["选择题",q,o=>recordRow(o.id)],["背诵",s,o=>slink(o.n)]].map(([n,l,fn])=>l.length?'<br>'+sec(n+' · '+l.length)+stack(l.map(fn).join('')):'').join('')
 }
 function info(){
@@ -386,7 +405,7 @@ function tick(){
 }
 function draw(){
  header();let main=$('app'),scroll=document.querySelector('.seg')?.scrollLeft||0;
- let content=({home,book,chapter,plan,read,fast,pic,atlas,play,quiz:bank,recall,years,cards,slist,write,user,info,search:()=>lead('找考点')+'<input class="box" id="find" value="'+h(word)+'" placeholder="搜关键词、题号或页码" type="search"><div id="hits">'+lookup()+'</div>'})[view]();
+ let content=({home,book,chapter,plan,read,fast,pic,atlas,play,more,quiz:bank,recall,years,cards,slist,write,user,info,search:()=>lead('找考点')+'<input class="box" id="find" value="'+h(word)+'" placeholder="搜关键词、题号或页码" type="search"><div id="hits">'+lookup()+'</div>'})[view]();
  main.innerHTML=['home','book','quiz','cards'].includes(view)?content:'<div class="reader">'+content+'</div>';
  if(document.querySelector('.seg'))document.querySelector('.seg').scrollLeft=scroll;
  fill();tick()
@@ -440,7 +459,7 @@ async function loadBackup(){
  try{let f=$('backup').files[0];if(!f||f.size>2500000)throw Error();let a=JSON.parse(await f.text()),v=a.v;if(a.app!=='diagnostics27'||!v)throw Error();
  let clean={layout:v.layout==='31'?'31':'',sprint:{},checks:{},stats:{},fail:{},mark:{},know:{},draft:{},read:{},tasks:{},mock:{},run:null,large:!!v.large};
  for(let q of Q){let k=q.id;if(v.stats[k])clean.stats[k]={ok:!!v.stats[k].ok,tries:Math.abs(+v.stats[k].tries)||1};if(v.fail[k])clean.fail[k]=true}
- for(let k of Object.keys(v.mark))if(/^([HABCDgsf]\d{1,3})$/.test(k)&&v.mark[k]&&(question(k)||(/^g/.test(k)&&lesson(+k.slice(1)))||(/^s/.test(k)&&S[k.slice(1)-1])||(/^f/.test(k)&&imgQuiz[k.slice(1)])))clean.mark[k]=true;
+ for(let k of Object.keys(v.mark))if(/^([HABCDVRJPWKgsf]\d{1,3})$/.test(k)&&v.mark[k]&&(question(k)||(/^g/.test(k)&&lesson(+k.slice(1)))||(/^s/.test(k)&&S[k.slice(1)-1])||(/^f/.test(k)&&imgQuiz[k.slice(1)])))clean.mark[k]=true;
  for(let {n} of S){if(['yes','no'].includes(v.know[n]))clean.know[n]=v.know[n];if(typeof v.draft[n]=='string')clean.draft[n]=v.draft[n]}
  for(let {p} of G)if(v.read[p])clean.read[p]=true;for(let i=0;i<16;i++)if(v.tasks?.[i])clean.tasks[i]=true;
  for(let i=0;i<tasks.length;i++)if(v.sprint?.[i])clean.sprint[i]=true;
